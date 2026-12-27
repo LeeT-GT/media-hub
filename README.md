@@ -152,20 +152,6 @@ docker compose down                # 停掉并移除容器（config 和 music �
 
 觉得好用的话，功劳主要在上面几位；上游接口一改，本项目对应功能也会跟着变。不保证跟进上游改动，也不一定有时间修 issue——不合适的地方欢迎 fork 自己改。
 
-## 更多文档
-
-更细的说明放在 [`docs/`](docs/) 里：
-
-| 文档 | 内容 |
-| --- | --- |
-| [deploy.md](docs/deploy.md) | 从零部署、目录准备、首次启动 |
-| [docker-compose.md](docs/docker-compose.md) | compose 逐项拆解与常见改法 |
-| [settings.md](docs/settings.md) | 设置页每个字段怎么填 |
-| [netdisk.md](docs/netdisk.md) | 网盘转存：夸克 / UC / 115 / 百度 |
-| [features.md](docs/features.md) | 音乐、影视、下载、转存的完整能力 |
-| [api.md](docs/api.md) | 本地 HTTP 接口一览 |
-| [security.md](docs/security.md) | 暴露到公网时的加固建议 |
-| [thanks.md](docs/thanks.md) | 上游项目与致谢 |
 ## License
 
 MIT
