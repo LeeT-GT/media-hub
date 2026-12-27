@@ -1408,6 +1408,35 @@ class H(BaseHTTPRequestHandler):
             except Exception:
                 return self._out(404, b"", "image/png")
 
+        if p.startswith("/static/"):
+            nm = p.split("/static/", 1)[1]
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}\.(png|svg|ico|json|webmanifest)", nm):
+                return self._out(404, b"", "image/png")
+            ctype = {"png": "image/png", "svg": "image/svg+xml", "ico": "image/x-icon",
+                     "json": "application/json", "webmanifest": "application/manifest+json"}[
+                         nm.rsplit(".", 1)[1]]
+            bases = [os.path.dirname(os.environ.get("PAGE_PATH") or ""),
+                     os.path.join(HERE, "..", "web"), os.path.join(HERE, "web"), "/web"]
+            for base in bases:
+                fp = os.path.join(base, nm) if base else ""
+                if fp and os.path.isfile(fp):
+                    try:
+                        with open(fp, "rb") as f:
+                            blob = f.read()
+                    except Exception:
+                        break
+                    self.send_response(200)
+                    self.send_header("Content-Type", ctype)
+                    self.send_header("Cache-Control", "public, max-age=604800")
+                    self.send_header("Content-Length", str(len(blob)))
+                    self.end_headers()
+                    try:
+                        self.wfile.write(blob)
+                    except Exception:
+                        pass
+                    return
+            return self._out(404, b"", "image/png")
+
         if p == "/api/status":
             music_ok = pansou_ok = False
             try:
