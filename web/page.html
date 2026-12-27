@@ -7,6 +7,9 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<link rel="icon" type="image/png" sizes="64x64" href="/static/icon-64.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/static/icon-180.png"/>
 <title>Media Hub</title>
 <script>
 /* 首屏就套用记住的外观，避免闪白 */
@@ -101,8 +104,7 @@ header{
 .hd{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:10px}
 .logo{
   width:28px;height:28px;border-radius:8px;flex:0 0 auto;
-  background:linear-gradient(145deg,#0a84ff,#5e5ce6);
-  display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;
+  background:url('/static/logo-64.png') center/cover no-repeat, linear-gradient(145deg,#0a84ff,#5e5ce6);
   box-shadow:inset 0 .5px 0 rgba(255,255,255,.45), 0 2px 8px rgba(10,132,255,.26);
 }
 .brand{font-weight:600;font-size:17px;letter-spacing:-.02em}
@@ -815,7 +817,7 @@ body.haspl{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
 </head>
 <body>
 <header><div class="hd">
-  <div class="logo">M</div>
+  <div class="logo" role="img" aria-label="Media Hub"></div>
   <div class="brand">Media Hub<em id="sub">音乐</em></div>
   <div class="dots" id="dots"></div>
 </div></header>
