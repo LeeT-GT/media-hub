@@ -562,7 +562,12 @@ def target_submit(tg, url, title=""):
 
 
 def page_html():
-    for p in (os.path.join(HERE, "page.html"), "/app/page.html"):
+    # 前端独立放在 web/ 目录；同目录、PAGE_PATH、容器内 /web 三种位置都认
+    for p in (os.path.join(HERE, "page.html"),
+              os.path.join(HERE, "..", "web", "page.html"),
+              os.environ.get("PAGE_PATH") or "",
+              "/web/page.html",
+              "/app/page.html"):
         try:
             with open(p, encoding="utf-8") as f:
                 return f.read()
