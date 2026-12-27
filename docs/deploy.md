@@ -35,7 +35,8 @@ git clone https://github.com/LeeT-GT/media-hub.git ~/media-hub
 ~/media-hub/
 ├── Dockerfile
 ├── docker-compose.yml
-├── app/                 # 后端 + 前端源码（app.py / page.html / transfer.py / pb2）
+├── app/                 # 后端：只有 Python（app.py / transfer.py / clouddrive_pb2*.py）
+├── web/                 # 前端：只有 page.html
 ├── docs/                # 文档
 ├── assets/              # 截图
 ├── config/              # 你新建的，放配置和下载记录
@@ -66,10 +67,10 @@ http://<主机IP>:8099
 
 # 日常维护：改代码只重启不重建
 
-因为源码目录是挂载进容器的（`./app:/app`）：
+因为源码目录和页面目录都是挂载进容器的（`./app:/app`、`./web:/web`）：
 
 ```bash
-# 改完 app/ 里的 app.py / page.html / transfer.py 之后
+# 改完 app/*.py 或 web/page.html 之后
 docker compose restart
 ```
 
@@ -77,7 +78,7 @@ docker compose restart
 
 1. 改了 `Dockerfile`（比如升级 grpcio 版本）
 2. 新增了 Python 依赖
-3. 你注释掉了 `./app:/app` 这行挂载
+3. 你注释掉了 `./app:/app`、`./web:/web` 这两行挂载
 
 ```bash
 docker compose up -d --build     # 重新构建并替换容器
