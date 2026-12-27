@@ -103,8 +103,8 @@ header{
 }
 .hd{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:10px}
 .logo{
-  width:28px;height:28px;border-radius:8px;flex:0 0 auto;
-  background:url('/static/logo-64.png') center/cover no-repeat, linear-gradient(145deg,#0a84ff,#5e5ce6);
+  width:30px;height:30px;border-radius:7px;flex:0 0 auto;
+  background:url('/static/logo-full-120.png') center/contain no-repeat, linear-gradient(145deg,#0a84ff,#5e5ce6);
   box-shadow:inset 0 .5px 0 rgba(255,255,255,.45), 0 2px 8px rgba(10,132,255,.26);
 }
 .brand{font-weight:600;font-size:17px;letter-spacing:-.02em}
@@ -1608,6 +1608,7 @@ function play(i){
   if(p&&p.catch)p.catch(function(){});
   document.getElementById('mini').classList.add('on');
   document.body.classList.add('haspl');
+  msMeta(it.title,it.artist||'',it.album||'',cov);
   setCov('mc',cov,it.title,it.artist||'',it.n);
   setCov('pcv',cov,it.title,it.artist||'',it.n);
   document.getElementById('mtitle').textContent=it.title;
@@ -1640,6 +1641,7 @@ function playPrev(it,pool,idx){
   document.getElementById('mini').classList.add('on');
   document.body.classList.add('haspl');
   var cov=it.cover?'/img?u='+encodeURIComponent(it.cover):'';
+  msMeta(it.name||'未命名',it.artist||'未知歌手','在线试听',cov);
   setCov('mc',cov,it.name,it.artist||'',it.name+'|'+(it.artist||''));
   setCov('pcv',cov,it.name,it.artist||'',it.name+'|'+(it.artist||''));
   var nm=it.name||'未命名', ar=it.artist||'未知歌手';
@@ -1776,15 +1778,73 @@ A.addEventListener('timeupdate',function(){
   document.getElementById('pdur').textContent=fmtT(d);
   document.getElementById('mprog').style.width=(d?A.currentTime/d*100:0)+'%';
   syncLyr();
+  msPos();
 });
 A.addEventListener('loadedmetadata',function(){
   document.getElementById('pdur').textContent=fmtT(A.duration);
 });
-A.addEventListener('play',function(){ppState(true)});
-A.addEventListener('pause',function(){ppState(false)});
+A.addEventListener('play',function(){ppState(true);msState('playing')});
+A.addEventListener('pause',function(){ppState(false);msState('paused')});
 A.addEventListener('ended',function(){
   if(CUR>=0&&CUR<LIB.items.length-1)play(CUR+1); else ppState(false);
 });
+
+/* ===== 系统媒体会话：通知栏 / 锁屏 / 蓝牙耳机 / 车机 =====
+   不接这一段，安卓 Edge 的系统媒体卡只认得「页面标题 + 域名」，
+   也不会出现上一首/下一首，封面和进度都拿不到。 */
+var MSS=!!(navigator.mediaSession);
+function msArt(u){
+  if(!u)return [];
+  if(u.charAt(0)==='/')u=location.origin+u;
+  return [{src:u,sizes:'512x512'}];   /* 不给 type：本地内嵌封面可能是 jpeg，让浏览器自己嗅 */
+}
+function msMeta(title,artist,album,cover){
+  if(!MSS||!window.MediaMetadata)return;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:title||'',artist:artist||'',album:album||'',artwork:msArt(cover)
+    });
+  }catch(e){}
+}
+function msPos(){
+  if(!MSS||!navigator.mediaSession.setPositionState||!A.duration)return;
+  try{
+    navigator.mediaSession.setPositionState({
+      duration:A.duration,
+      position:Math.min(A.currentTime,A.duration),
+      playbackRate:A.playbackRate||1
+    });
+  }catch(e){}
+}
+function msState(s){
+  if(!MSS)return;
+  try{navigator.mediaSession.playbackState=s}catch(e){}
+}
+(function msHook(){
+  if(!MSS)return;
+  function H(k,f){try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}}
+  H('play',function(){A.play().catch(function(){})});
+  H('pause',function(){A.pause()});
+  H('stop',function(){A.pause();try{A.currentTime=0}catch(e){}});
+  H('previoustrack',function(){
+    var b=document.getElementById('pprev');
+    if(b&&!b.disabled){b.click();return}
+    try{A.currentTime=0}catch(e){}     /* 没有上一首就从头开始 */
+  });
+  H('nexttrack',function(){
+    var b=document.getElementById('pnext');
+    if(b&&!b.disabled)b.click();
+  });
+  H('seekto',function(d){
+    if(d&&d.seekTime!=null&&A.duration){try{A.currentTime=d.seekTime}catch(e){};msPos()}
+  });
+  H('seekbackward',function(d){
+    try{A.currentTime=Math.max(0,A.currentTime-((d&&d.seekOffset)||10))}catch(e){};msPos()
+  });
+  H('seekforward',function(d){
+    try{A.currentTime=Math.min(A.duration||0,A.currentTime+((d&&d.seekOffset)||10))}catch(e){};msPos()
+  });
+})();
 
 document.getElementById('mbtn').onclick=function(e){e.stopPropagation();tog()};
 document.getElementById('mini').onclick=function(){openP(true)};
