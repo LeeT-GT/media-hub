@@ -181,6 +181,23 @@ main{max-width:1000px;margin:0 auto;padding:8px 20px 40px}
 .info{min-width:0;flex:1}
 .ttl{font-size:15.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:13px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 音乐行副标题：歌手名优先完整显示（点开卡片能看全，不必在行内省略），
+   放不下的由后面的专辑名先省略 */
+.sub.msub{display:flex;align-items:baseline;gap:5px;overflow:hidden;text-overflow:clip}
+.sub.msub .ar{flex:0 0 auto;max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub.msub .al{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;color:var(--dim2)}
+.sub.msub .sp{margin-right:5px;opacity:.55}
+/* 点开卡片后展开的完整信息：默认收起，行高保持一致 */
+.mf{display:none;padding:9px 0 2px}
+.row.open .mf{display:block}
+.row.open{align-items:flex-start}
+.row.open .cover,.row.open .acts{margin-top:1px}
+.row.open .ttl{white-space:normal;overflow:visible;text-overflow:clip}
+.mfl{display:flex;gap:10px;margin-top:4px;font-size:12.5px;line-height:1.5}
+.mfl .k{flex:0 0 34px;color:var(--dim2)}
+.mfl .v{flex:1;min-width:0;color:var(--txt);word-break:break-word}
+.mfh{font-size:11.5px;color:var(--dim2);margin-top:6px;opacity:.8}
 .chips{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
 .chip{font-size:11.5px;color:var(--dim2);background:var(--fill2);border-radius:7px;
   padding:2px 8px;letter-spacing:.005em;font-weight:500;white-space:nowrap;flex:0 0 auto}
@@ -236,6 +253,22 @@ main{max-width:1000px;margin:0 auto;padding:8px 20px 40px}
   -webkit-box-orient:vertical;overflow:hidden;line-height:1.38;
 }
 .ibtn.more{width:30px;border:0;background:transparent;color:var(--dim2)}
+/* 音乐行 / 本地行统一用同一套图标按钮：小一号，正圆形 */
+.ibtn.sm{width:36px;height:36px;border-radius:50%}
+.ibtn.sm svg{width:17px;height:17px}
+.ibtn.sm.play{background:color-mix(in srgb,var(--accent) 14%,transparent);
+  border-color:transparent;color:var(--accent)}
+.ibtn.sm.play svg{fill:currentColor;stroke:none}
+.ibtn.sm.play.onp{background:var(--accent);color:#fff}
+.ibtn.sm.play.onp svg{fill:currentColor}
+.ibtn.sm.dl{background:color-mix(in srgb,var(--accent) 14%,transparent);
+  border-color:transparent;color:var(--accent)}
+.ibtn.sm.dl.has{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.ibtn.sm.del{background:color-mix(in srgb,var(--fill2) 85%,transparent);
+  border-color:transparent;color:var(--dim2)}
+.ibtn.sm.del svg{width:16px;height:16px}
+.ibtn.sm.del:hover,.ibtn.sm.del:active{color:#ff453a;
+  background:color-mix(in srgb,#ff453a 12%,transparent)}
 .ibtn.more svg{width:16px;height:16px;stroke-width:2.2;transition:transform .2s ease}
 .row2.open .ibtn.more svg{transform:rotate(90deg)}
 .dt{display:none;padding:12px 0 2px}
@@ -286,6 +319,7 @@ main{max-width:1000px;margin:0 auto;padding:8px 20px 40px}
 .shitem:active{background:var(--fill2)}
 .shnm{font-size:15.5px;font-weight:500;color:var(--txt)}
 .shsub{font-size:12px;color:var(--dim2)}
+.shitem.danger .shnm{color:#ff453a}
 .shin{
   width:100%;height:44px;border-radius:12px;border:.5px solid var(--line);
   background:var(--card);color:var(--txt);font-size:16px;font-family:inherit;
@@ -462,6 +496,7 @@ main{max-width:1000px;margin:0 auto;padding:8px 20px 40px}
 .tabbar{
   position:fixed;z-index:50;
   left:50%;transform:translateX(-50%);
+  transition:opacity .2s ease,transform .2s ease;
   bottom:calc(14px + env(safe-area-inset-bottom));
   width:min(440px, calc(100% - 28px));
   display:flex;align-items:center;gap:2px;
@@ -603,6 +638,179 @@ main{max-width:1000px;margin:0 auto;padding:8px 20px 40px}
   }
   ::-webkit-scrollbar-thumb:hover{background:rgba(120,120,128,.55);background-clip:padding-box}
 }
+
+/* ===== 本地库 / 试听 / 歌词 ===== */
+body.popen .tabbar{opacity:0;pointer-events:none;transform:translate(-50%,12px)}
+body.haspl{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
+
+.librow{
+  display:flex;align-items:center;gap:12px;padding:10px 13px;width:100%;
+  border:0;border-top:.5px solid var(--hair);background:transparent;
+  font-family:inherit;text-align:left;cursor:pointer;transition:background .14s;
+}
+.librow:first-child{border-top:0}
+.librow:hover{background:var(--fill)}
+.librow:active{background:var(--fill2)}
+.librow.on{background:color-mix(in srgb, var(--accent) 9%, transparent)}
+.lcov{
+  width:46px;height:46px;border-radius:11px;flex:0 0 auto;object-fit:cover;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='.6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V6l10-2v12'/%3E%3Ccircle cx='6.5' cy='18' r='2.6'/%3E%3Ccircle cx='16.5' cy='16' r='2.6'/%3E%3C/svg%3E") center/22px no-repeat,
+    linear-gradient(140deg,rgba(10,132,255,.34),rgba(255,90,170,.28));
+}
+.lct{min-width:0;flex:1;cursor:pointer}
+.lct .t{font-size:15px;font-weight:560;color:var(--txt);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.lct .s{font-size:11.5px;color:var(--dim2);margin-top:3px;display:flex;align-items:center;gap:4px}
+.lct .s .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lct .s .sx{flex:0 0 auto;font-size:10px;opacity:.45;transition:transform .18s ease}
+.librow.open .lct .s .sx{transform:rotate(180deg)}
+/* 本地曲目也支持点副标题展开完整信息，默认收起保持每行等高 */
+.lf{display:none;padding:6px 0 0}
+.librow.open .lf{display:block}
+.librow.open{align-items:flex-start}
+.librow.open .lcov,.librow.open .acts{margin-top:1px}
+.lfl{display:flex;gap:10px;margin-top:3px;font-size:12.5px;line-height:1.5}
+.lfl .k{flex:0 0 30px;color:var(--dim2)}
+.lfl .v{flex:1;min-width:0;color:var(--txt);word-break:break-word}
+.lfh{font-size:11.5px;color:var(--dim2);margin-top:5px;opacity:.8}
+
+/* 迷你播放条 */
+.prevb{
+  flex:0 0 auto;width:30px;height:30px;border-radius:50%;
+  border:.5px solid var(--line);background:transparent;color:var(--accent);
+  display:grid;place-items:center;cursor:pointer;padding:0;
+  transition:background .16s;
+}
+.prevb svg{width:13px;height:13px;fill:currentColor;stroke:none}
+.prevb:hover{background:var(--fill)}
+.prevb:active{background:var(--fill2)}
+.mini{
+  position:fixed;left:50%;transform:translate(-50%,calc(100% + 130px));
+  bottom:calc(96px + env(safe-area-inset-bottom));
+  width:min(440px,calc(100% - 28px));z-index:55;
+  display:flex;align-items:center;gap:11px;padding:9px 12px 11px;border-radius:18px;
+  background:var(--glass);backdrop-filter:saturate(190%) blur(18px);
+  -webkit-backdrop-filter:saturate(190%) blur(18px);
+  border:.5px solid var(--glass-line);box-shadow:var(--glass-shadow);
+  cursor:pointer;opacity:0;pointer-events:none;
+  transition:transform .3s cubic-bezier(.32,.72,0,1),opacity .24s;
+}
+.mini.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.mini .mc{
+  width:41px;height:41px;border-radius:10px;flex:0 0 auto;object-fit:cover;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='.6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V6l10-2v12'/%3E%3Ccircle cx='6.5' cy='18' r='2.6'/%3E%3Ccircle cx='16.5' cy='16' r='2.6'/%3E%3C/svg%3E") center/20px no-repeat,
+    linear-gradient(140deg,rgba(10,132,255,.34),rgba(255,90,170,.28));
+}
+.mini .mt{min-width:0;flex:1}
+.mini .mt .t{font-size:14.5px;font-weight:580;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.mini .mt .s{font-size:11.5px;color:var(--dim2);margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 收缩状态下显示当前这句歌词，太长就来回滚 */
+.mini .mt .s.roll{text-overflow:clip;animation:mroll 9s linear infinite alternate;
+  will-change:transform;padding-right:0}
+@keyframes mroll{from{transform:translateX(0)}to{transform:translateX(var(--dx,-40px))}}
+.mini .mb{
+  flex:0 0 auto;width:37px;height:37px;border-radius:50%;border:0;
+  background:var(--accent);color:#fff;display:grid;place-items:center;
+  box-shadow:var(--lift);cursor:pointer;
+}
+.mini .mb svg{width:16px;height:16px;fill:currentColor;stroke:none}
+.mini .mbar{
+  position:absolute;left:13px;right:13px;bottom:4px;height:2.5px;border-radius:2px;
+  background:var(--fill2);overflow:hidden;
+}
+.mini .mbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:2px}
+
+/* 展开的播放 / 歌词面板 */
+.pmask{
+  position:fixed;inset:0;background:rgba(0,0,0,.22);opacity:0;pointer-events:none;
+  transition:opacity .24s ease;z-index:70;
+}
+.pmask.on{opacity:1;pointer-events:auto}
+.psheet{
+  position:fixed;left:50%;bottom:10px;transform:translate(-50%,110%);
+  width:min(460px,calc(100% - 22px));height:auto;max-height:min(78vh,640px);overflow:hidden;
+  display:flex;flex-direction:column;
+  padding:6px 18px calc(12px + env(safe-area-inset-bottom));
+  border-radius:24px;
+  background:var(--glass);backdrop-filter:saturate(190%) blur(26px);
+  -webkit-backdrop-filter:saturate(190%) blur(26px);
+  border:.5px solid var(--glass-line);box-shadow:var(--glass-shadow);
+  z-index:71;transition:transform .32s cubic-bezier(.32,.72,0,1);
+}
+.pmask.on .psheet{transform:translate(-50%,0)}
+/* 在线试听没有歌词，面板收短一点，别空一大片 */
+.psheet.nol{height:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.psheet.nol .lyr{flex:0 0 auto;height:auto;overflow:visible;padding:16px 0 2px;
+  mask-image:none;-webkit-mask-image:none}
+.phd{display:flex;align-items:center;justify-content:center;height:22px;cursor:grab;flex:0 0 auto}
+.phd i{width:40px;height:5px;border-radius:3px;background:var(--fill2)}
+/* 右下角/右上角的收起按钮，比点遮罩好用 */
+.pcls{
+  position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:0;
+  background:var(--fill);color:var(--txt);display:grid;place-items:center;z-index:3;
+  cursor:pointer;transition:background .14s;
+}
+.pcls:active{background:var(--fill2)}
+.pcls svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round}
+.ptop{display:flex;align-items:center;gap:14px;margin-top:8px;flex:0 0 auto}
+.pcv{
+  width:88px;height:88px;border-radius:16px;object-fit:cover;flex:0 0 auto;
+  box-shadow:0 10px 28px rgba(0,0,0,.22);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='.6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V6l10-2v12'/%3E%3Ccircle cx='6.5' cy='18' r='2.6'/%3E%3Ccircle cx='16.5' cy='16' r='2.6'/%3E%3C/svg%3E") center/40px no-repeat,
+    linear-gradient(140deg,rgba(10,132,255,.34),rgba(255,90,170,.28));
+}
+.pmeta{min-width:0;flex:1}
+.pmeta .t{font-size:19px;font-weight:640;letter-spacing:-.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmeta .s{font-size:13px;color:var(--dim);margin-top:4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pprog{display:flex;align-items:center;gap:10px;margin-top:16px;flex:0 0 auto;
+  font-size:11.5px;color:var(--dim2);font-variant-numeric:tabular-nums}
+.pprog input[type=range]{
+  flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+  background:var(--fill2);outline:none;cursor:pointer;
+}
+.pprog input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.28);
+}
+.pprog input[type=range]::-moz-range-thumb{
+  width:14px;height:14px;border:0;border-radius:50%;background:var(--accent);
+}
+.pctl{display:flex;align-items:center;justify-content:center;gap:26px;
+  margin:14px 0 4px;flex:0 0 auto}
+.pctl button{
+  border:0;background:transparent;color:var(--txt);padding:6px;
+  display:grid;place-items:center;cursor:pointer;
+}
+.pctl button svg{width:25px;height:25px;fill:none;stroke:currentColor;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pctl .pp{
+  width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;
+  box-shadow:var(--lift);padding:0;
+}
+.pctl .pp svg{width:23px;height:23px;fill:currentColor;stroke:none}
+.pctl button[disabled]{opacity:.26;pointer-events:none}
+.lyr{
+  flex:0 0 auto;height:168px;min-height:0;overflow-y:auto;margin-top:12px;padding:10px 2px 26px;
+  scrollbar-width:none;position:relative;
+  mask-image:linear-gradient(180deg,transparent,#000 13%,#000 84%,transparent);
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 13%,#000 84%,transparent);
+}
+.lyr::-webkit-scrollbar{display:none}
+.lyr p{
+  margin:0;padding:10px 6px;text-align:center;font-size:16px;line-height:1.5;
+  color:var(--dim2);opacity:.62;
+  transition:color .22s,opacity .22s,transform .22s;
+}
+.lyr p.on{color:var(--txt);font-weight:640;font-size:18px;opacity:1;transform:scale(1.03)}
+.lyr .none{text-align:center;color:var(--dim2);font-size:14px;padding:40px 0}
 </style>
 </head>
 <body>
@@ -618,14 +826,33 @@ main{max-width:1000px;margin:0 auto;padding:8px 20px 40px}
       <h1 id="vtitle">音乐</h1>
       <p id="vsub">说一声歌名或歌手，剩下的交给它。</p>
     </div>
-    <div class="field">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input id="q" placeholder="搜索歌曲名或歌手" autocomplete="off" enterkeyhint="search"/>
-      <button class="clr" id="clr" type="button" title="清空" aria-label="清空" hidden>×</button>
-      <button class="btn" id="go">搜索</button>
+    <div class="seg2" id="msrc" style="margin-bottom:12px">
+      <button data-s="online" class="on">在线搜索</button>
+      <button data-s="lib">本地库</button>
     </div>
-    <div id="out"></div>
+
+    <div id="pane-online">
+      <div class="field">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" placeholder="搜索歌曲名或歌手" autocomplete="off" enterkeyhint="search"/>
+        <button class="clr" id="clr" type="button" title="清空" aria-label="清空" hidden>×</button>
+        <button class="btn" id="go">搜索</button>
+      </div>
+      <div id="out"></div>
+    </div>
+
+    <div id="pane-lib" style="display:none">
+      <div class="field">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="lq" placeholder="在本地库里过滤：歌手或歌名" autocomplete="off"/>
+        <button class="btn" id="lgo">过滤</button>
+      </div>
+      <div class="lab" id="liblab" style="margin:16px 4px 9px">本地库</div>
+      <div class="list" id="libout"></div>
+      <div class="hint" style="margin:10px 4px 0">点一首直接播，播放条在底部；点播放条展开看封面和滚动歌词。</div>
+    </div>
   </div>
 
   <div id="view-tasks" style="display:none">
@@ -747,6 +974,48 @@ main{max-width:1000px;margin:0 auto;padding:8px 20px 40px}
   </button>
 </nav>
 
+<div class="mini" id="mini">
+  <img class="mc" id="mc" alt="" onerror="this.onerror=null;this.src=window.COVPH"/>
+  <div class="mt">
+    <div class="t" id="mtitle"></div>
+    <div class="s" id="martist"></div>
+  </div>
+  <button class="mb" id="mbtn" type="button" aria-label="播放或暂停"></button>
+  <div class="mbar"><i id="mprog"></i></div>
+</div>
+
+<div class="pmask" id="pmask">
+  <div class="psheet">
+    <button class="pcls" id="pcls" type="button" aria-label="收起播放面板">
+      <svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>
+    </button>
+    <div class="phd" id="phd"><i></i></div>
+    <div class="ptop">
+      <img class="pcv" id="pcv" alt="" onerror="this.onerror=null;this.src=window.COVPH"/>
+      <div class="pmeta">
+        <div class="t" id="ptitle"></div>
+        <div class="s" id="partist"></div>
+      </div>
+    </div>
+    <div class="pprog">
+      <span id="pcur">0:00</span>
+      <input type="range" id="pbar" min="0" max="100" value="0" step="0.1" aria-label="进度"/>
+      <span id="pdur">0:00</span>
+    </div>
+    <div class="pctl">
+      <button id="pprev" type="button" aria-label="上一首">
+        <svg viewBox="0 0 24 24"><path d="M7 5v14"/><path d="M19 5.8v12.4L9.6 12z"/></svg>
+      </button>
+      <button class="pp" id="pbtn" type="button" aria-label="播放或暂停"></button>
+      <button id="pnext" type="button" aria-label="下一首">
+        <svg viewBox="0 0 24 24"><path d="M17 5v14"/><path d="M5 5.8v12.4L14.4 12z"/></svg>
+      </button>
+    </div>
+    <div class="lyr" id="lyr"><div class="none">选一首歌就能看到歌词</div></div>
+  </div>
+</div>
+<audio id="au" preload="metadata"></audio>
+
 <div class="sheet-mask" id="smask"><div class="sheet" id="sheet"></div></div>
 
 <script>
@@ -755,6 +1024,47 @@ var mode='music';
 var PAGE=10;
 var D={good:[],weak:[],video:[]}, PG={};
 var PH={music:'搜索歌曲名或歌手',video:'搜索影片名'};
+/* 没封面时用的占位图：深底 + 蓝粉渐变 + 音符，直接当图片 src，避免加载失败后留一块空白 */
+var COVPH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff" stop-opacity=".45"/><stop offset="1" stop-color="#ff5aaa" stop-opacity=".35"/></linearGradient></defs><rect width="46" height="46" fill="#15161c"/><rect width="46" height="46" fill="url(#g)"/><path d="M18 33V13l16-3v19" fill="none" stroke="#fff" stroke-opacity=".66" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="33" r="4" fill="none" stroke="#fff" stroke-opacity=".66" stroke-width="2.2"/><circle cx="30" cy="30" r="4" fill="none" stroke="#fff" stroke-opacity=".66" stroke-width="2.2"/></svg>');
+/* 彻底没有封面时：按歌名取一个稳定的渐变色 + 首字，比统一音符更好认 */
+function covPh(name){
+  var t=(name||'?').trim()||'?';
+  var h=0; for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%360;
+  var ch=t.replace(/^\s+/,'').charAt(0).replace(/[<>&"]/g,'');
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46">'+
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'+
+    '<stop offset="0" stop-color="hsl('+h+',62%,56%)"/>'+
+    '<stop offset="1" stop-color="hsl('+((h+42)%360)+',58%,42%)"/></linearGradient></defs>'+
+    '<rect width="46" height="46" fill="url(#g)"/>'+
+    '<text x="23" y="30.5" font-size="19" font-weight="600" fill="#fff" fill-opacity=".95" '+
+    'text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif">'+ch+'</text></svg>';
+  return 'data:image/svg+xml,'+encodeURIComponent(svg);
+}
+/* 封面回退顺序：音频内嵌封面 / 在线 cover → QQ 音乐专辑封面（后端缓存）→ 彩色首字
+   注意：这是写进 HTML 属性的字符串，内部只能用单引号，双引号会被属性截断 */
+function covFallback(name,artist,key){
+  var nm=String(name||'').replace(/[\\'"]/g,'');
+  return ' onerror="var e=this;if(!e.dataset.f1){e.dataset.f1=1;'+
+    "e.src='/api/cover/find?name="+encodeURIComponent(nm)+
+    '&artist='+encodeURIComponent(String(artist||'').replace(/[\\\'"]/g,''))+
+    '&key='+encodeURIComponent(String(key||'').replace(/[\\\'"]/g,''))+"';"+
+    '}else{e.onerror=null;e.src=window.covPh(\''+nm+'\')}"';
+}
+function setCov(id,url,name,artist,key){
+  var el=document.getElementById(id); if(!el)return;
+  el.onerror=function(){
+    this.onerror=null;
+    if(!this.dataset.f1&&url){
+      this.dataset.f1=1;
+      this.src='/api/cover/find?name='+encodeURIComponent(name||'')+
+        '&artist='+encodeURIComponent(artist||'')+'&key='+encodeURIComponent(key||'');
+      this.onerror=function(){this.onerror=null;this.src=covPh(name)};
+    }else{
+      this.src=covPh(name);
+    }
+  };
+  el.src=url||covPh(name);
+}
 /* 音乐 / 影视 的搜索词各存一份，互不串；同时记住上次搜的词 */
 var QV={music:'',video:''}, LQ=null;
 try{var _sq=JSON.parse(localStorage.getItem('mh_q')||'{}');
@@ -812,10 +1122,13 @@ function mrow(it,pool,i){
   var ver=!!(it.local&&it.lmatch==='version');
   var has=exact||!!it.done;
   var s='<div class="row">';
-  s+= it.cover?'<img class="cover" loading="lazy" src="/img?u='+encodeURIComponent(it.cover)+'"/>'
-              :'<div class="cover"></div>';
+  s+= it.cover?'<img class="cover" decoding="sync" src="/img?u='+encodeURIComponent(it.cover)+'"'+
+                covFallback(it.name,it.artist,it.name+'|'+(it.artist||''))+'/>'
+              :'<img class="cover" alt="" src="'+covPh(it.name)+'"/>';
   s+='<div class="info"><div class="ttl">'+esc(it.name)+'</div>';
-  s+='<div class="sub">'+esc(it.artist||'未知歌手')+(it.album?' · '+esc(it.album):'')+'</div>';
+  s+='<div class="sub msub" title="'+esc((it.artist||'未知歌手')+(it.album?' · '+it.album:''))+'">'+
+     '<span class="ar">'+esc(it.artist||'未知歌手')+'</span>'+
+     (it.album?'<span class="al"><span class="sp">·</span>'+esc(it.album)+'</span>':'')+'</div>';
   s+='<div class="chips">';
   if(exact)s+='<span class="chip local" title="'+esc(it.local)+'">本地已有</span>';
   else if(ver)s+='<span class="chip done" title="本地：'+esc(it.local)+'">别的版本已有</span>';
@@ -823,7 +1136,19 @@ function mrow(it,pool,i){
   if(!exact&&it.done)s+='<span class="chip done">已下 '+dstr(it.done)+'</span>';
   s+='<span class="chip src">'+esc(it.source_label)+'</span>';
   if(it.duration)s+='<span class="chip">'+esc(it.duration)+'</span>';
-  s+='</div></div><button class="ghost" data-p="'+pool+'" data-i="'+i+'">'+(has?'重新下载':'下载')+'</button></div>';
+  s+='</div>';
+  /* 默认收起：行高统一；点一下信息区把完整信息展开 */
+  s+='<div class="mf">';
+  s+='<div class="mfl"><span class="k">歌手</span><span class="v">'+esc(it.artist||'未知歌手')+'</span></div>';
+  s+='<div class="mfl"><span class="k">专辑</span><span class="v">'+esc(it.album||'—')+'</span></div>';
+  s+='<div class="mfl"><span class="k">来源</span><span class="v">'+esc(it.source_label||'—')+
+     (it.duration?' · '+esc(it.duration):'')+'</span></div>';
+  if(it.local)s+='<div class="mfl"><span class="k">本地</span><span class="v">'+esc(it.local)+'</span></div>';
+  s+='<div class="mfh">再点一下收起</div></div>';
+  s+='</div><div class="acts">';
+  s+='<button class="ibtn sm play" data-p="'+pool+'" data-i="'+i+'" type="button" title="先听一下">'+IC2.play+'</button>';
+  s+='<button class="ibtn sm dl'+(has?' has':'')+'" data-p="'+pool+'" data-i="'+i+'" type="button" title="'+(has?'重新下载':'下载')+'">'+IC.dl+'</button>';
+  s+='</div></div>';
   return s;
 }
 var IC={
@@ -909,16 +1234,29 @@ function draw(){
 }
 
 function bind(){
-  Array.prototype.forEach.call(document.querySelectorAll('.ghost[data-i]'),function(b){
+  /* 点信息区展开/收起完整歌手、专辑，默认收起保证每张卡片一样高 */
+  Array.prototype.forEach.call(document.querySelectorAll('#out .row'),function(r){
+    var inf=r.querySelector('.info');
+    if(inf)inf.onclick=function(){r.classList.toggle('open')};
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.ibtn.play[data-i]'),function(b){
     b.onclick=function(){
       var it=window.__m[b.dataset.p][+b.dataset.i];
-      b.disabled=true; b.textContent='已提交';
+      if(it)playPrev(it,b.dataset.p,+b.dataset.i);
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.ibtn.dl[data-i]'),function(b){
+    b.onclick=function(){
+      var it=window.__m[b.dataset.p][+b.dataset.i];
+      b.disabled=true; b.classList.add('has');
       toast((it.local||it.done?'强制重新下载：':'已开始下载：')+(it.name||''));
       fetch('/api/dl/music',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify(it)}).then(function(r){return r.json()}).then(function(d){
-          if(d&&d.ok===false)toast('没提交成功：'+(d.err||'稍后再试一次'));
+          if(d&&d.ok===false){b.disabled=false;b.classList.remove('has');
+            toast('没提交成功：'+(d.err||'稍后再试一次'));}
           poll();setMode('download');
-        }).catch(function(e){toast('没提交成功：'+e.message)});
+        }).catch(function(e){b.disabled=false;b.classList.remove('has');
+          toast('没提交成功：'+e.message)});
     };
   });
   Array.prototype.forEach.call(document.querySelectorAll('.ibtn[data-u],.cp[data-u]'),function(b){
@@ -1079,8 +1417,16 @@ function setMode(m){
     $('#vtitle').textContent=HEAD[m][0];
     $('#vsub').textContent=HEAD[m][1];
     $('#sub').textContent=HEAD[m][0];
-    if(kept)search();
-    else resetOut(m);
+    if(m==='music'){
+      $('#msrc').style.display='flex';
+      setSrc(MSRC);
+      if(MSRC==='online'){ if(kept)search(); else resetOut(m); }
+    }else{
+      $('#msrc').style.display='none';
+      $('#pane-lib').style.display='none';
+      $('#pane-online').style.display='block';
+      if(kept)search(); else resetOut(m);
+    }
   }else{
     $('#sub').textContent=(m==='download')?'下载':'设置';
     if(m==='download'){poll();drawHist()}
@@ -1105,6 +1451,426 @@ $('#q').addEventListener('input',syncQ);
 $('#clr').onclick=function(){
   $('#q').value=''; QV[mode]=''; persistQ(); syncQ(); resetOut(mode); $('#q').focus();
 };
+/* ================= 本地音乐库：试听 + 歌词 ================= */
+var A=document.getElementById('au');
+var LIB={items:[],loaded:0}, CUR=-1, LYR=[], MOPEN=false, LYI=-1, MSUB='';
+/* 收缩的迷你播放条：副标题平时放歌手，播到哪句就换成那句歌词（太长自动来回滚） */
+function miniLyr(text){
+  var el=document.getElementById('martist');
+  if(!el)return;
+  var t=text||MSUB;
+  if(el.textContent===t)return;
+  el.textContent=t;
+  el.classList.remove('roll');
+  el.style.removeProperty('--dx');
+  var over=el.scrollWidth-el.clientWidth;
+  if(over>4){
+    el.style.setProperty('--dx',(-over-4)+'px');
+    void el.offsetWidth;
+    el.classList.add('roll');
+  }
+}
+var MSRC='online';
+try{MSRC=localStorage.getItem('mh_src')||'online'}catch(e){}
+var IC2={
+  play:'<svg viewBox="0 0 24 24"><path d="M8 5.3v13.4L19 12z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24"><rect x="7" y="5" width="3.8" height="14" rx="1.4"/>'+
+        '<rect x="13.2" y="5" width="3.8" height="14" rx="1.4"/></svg>',
+  del:'<svg viewBox="0 0 24 24"><path d="M5 7h14"/><path d="M9.5 7V5h5v2"/>'+
+      '<path d="M6.5 7l.8 12h9.4l.8-12"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>'
+};
+
+function fmtSize(b){
+  b=b||0;
+  if(b>=1073741824)return (b/1073741824).toFixed(1)+'G';
+  if(b>=1048576)return (b/1048576).toFixed(1)+'M';
+  return Math.round(b/1024)+'K';
+}
+function fmtT(s){
+  s=Math.max(0,Math.floor(s||0));
+  var m=Math.floor(s/60), r=s%60;
+  return m+':'+('0'+r).slice(-2);
+}
+
+function setSrc(s){
+  MSRC=s;
+  try{localStorage.setItem('mh_src',s)}catch(e){}
+  Array.prototype.forEach.call(document.querySelectorAll('#msrc button'),function(b){
+    b.classList.toggle('on',b.dataset.s===s);
+  });
+  var lib=(s==='lib');
+  document.getElementById('pane-lib').style.display=lib?'block':'none';
+  document.getElementById('pane-online').style.display=lib?'none':'block';
+  if(lib)libLoad();
+}
+
+function libLoad(){
+  var box=document.getElementById('libout');
+  var kw=(document.getElementById('lq').value||'').trim();
+  box.innerHTML='<div class="empty" style="padding:26px 0">正在读音乐库…</div>';
+  fetch('/api/lib/list?q='+encodeURIComponent(kw))
+    .then(function(r){return r.json()}).then(function(d){
+      if(!d||d.ok===false){box.innerHTML='<div class="empty">读不到音乐库</div>';return}
+      LIB.items=d.items||[]; LIB.loaded=1;
+      drawLib();
+    }).catch(function(e){
+      box.innerHTML='<div class="empty">读不到音乐库：'+esc(e.message)+'</div>';
+    });
+}
+
+function drawLib(){
+  var box=document.getElementById('libout');
+  document.getElementById('liblab').textContent='本地库 · '+LIB.items.length+' 首';
+  if(!LIB.items.length){
+    box.innerHTML='<div class="empty" style="padding:26px 0">库里没有匹配的歌</div>';
+    return;
+  }
+  var h='';
+  LIB.items.forEach(function(it,i){
+    h+='<div class="librow'+(i===CUR?' on':'')+'" data-li="'+i+'" role="button" tabindex="0">';
+    h+='<img class="lcov" loading="lazy" src="/api/lib/cover?p='+encodeURIComponent(it.n)+'"'+
+       covFallback(it.title,it.artist,it.n)+'/>';
+    h+='<div class="lct"><div class="t">'+esc(it.title)+'</div>';
+    h+='<div class="s"><span class="st">'+esc(it.artist||'未知歌手')+' · '+fmtSize(it.size)+
+       (it.lrc?' · 有歌词':'')+'</span><span class="sx">⌄</span></div>';
+    h+='<div class="lf">';
+    h+='<div class="lfl"><span class="k">歌手</span><span class="v">'+esc(it.artist||'未知歌手')+'</span></div>';
+    h+='<div class="lfl"><span class="k">专辑</span><span class="v">'+esc(it.album||'—')+'</span></div>';
+    h+='<div class="lfl"><span class="k">文件</span><span class="v">'+esc(it.n)+'</span></div>';
+    h+='<div class="lfl"><span class="k">大小</span><span class="v">'+fmtSize(it.size)+
+       ' · '+(it.lrc?'有歌词文件':'没有歌词')+'</span></div>';
+    h+='<div class="lfh">再点一下收起</div></div>';
+    h+='</div>';
+    h+='<div class="acts">';
+    h+='<button class="ibtn sm play'+(i===CUR?' onp':'')+'" data-li="'+i+'" type="button" aria-label="播放">'+
+       (i===CUR&&!A.paused?IC2.pause:IC2.play)+'</button>';
+    h+='<button class="ibtn sm del" data-del="'+i+'" type="button" aria-label="删除这首歌">'+IC2.del+'</button>';
+    h+='</div></div>';
+  });
+  box.innerHTML=h;
+  Array.prototype.forEach.call(box.querySelectorAll('.librow'),function(b){
+    b.onclick=function(){play(+b.dataset.li)};
+  });
+  /* 点歌曲信息区（歌名或副标题那一整块）就展开/收起完整信息，不触发播放；
+     和在线结果一样，不用精准点到某一行 */
+  Array.prototype.forEach.call(box.querySelectorAll('.librow .lct'),function(b){
+    b.onclick=function(e){
+      e.stopPropagation();
+      var r=b.closest('.librow'); if(r)r.classList.toggle('open');
+    };
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('.ibtn.play[data-li]'),function(b){
+    b.onclick=function(e){e.stopPropagation();play(+b.dataset.li)};
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('.ibtn.del'),function(b){
+    b.onclick=function(e){e.stopPropagation();askDel(+b.dataset.del)};
+  });
+}
+
+/* 删除本地曲目：二次确认，后端只是移到 /music/.trash，能捞回来 */
+function askDel(i){
+  var it=LIB.items[i]; if(!it)return;
+  var h='<div class="shtitle">删除《'+esc(it.title)+'》？</div>';
+  h+='<button class="shitem" data-s="1"><span class="shnm" style="color:#ff453a">删除</span>'+
+     '<span class="shsub">音频和同名歌词一起移到 /music/.trash，需要时能找回</span></button>';
+  h+='<button class="shcancel" id="shc">取消</button>';
+  openSheet(h);
+  $('#sheet').querySelector('.shitem').onclick=function(){
+    closeSheet();
+    fetch('/api/lib/del',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({n:it.n})})
+      .then(function(r){return r.json()}).then(function(d){
+        if(d&&d.ok){
+          if(CUR===i){
+            A.pause();A.removeAttribute('src');CUR=-1;
+            document.getElementById('mini').classList.remove('on');
+            document.body.classList.remove('haspl');
+            openP(false);
+          }else if(CUR>i){CUR=CUR-1}
+          toast('已移到回收站：'+it.title);
+          libLoad();
+        }else toast('删除失败：'+((d&&d.err)||''));
+      }).catch(function(){toast('删除失败')});
+  };
+  $('#shc').onclick=closeSheet;
+}
+
+function play(i){
+  var it=LIB.items[i]; if(!it)return;
+  CUR=i;
+  PPOOL=null; PIDX=-1;
+  syncNav();
+  var cov='/api/lib/cover?p='+encodeURIComponent(it.n);
+  A.src='/api/lib/stream?p='+encodeURIComponent(it.n);
+  var p=A.play();
+  if(p&&p.catch)p.catch(function(){});
+  document.getElementById('mini').classList.add('on');
+  document.body.classList.add('haspl');
+  setCov('mc',cov,it.title,it.artist||'',it.n);
+  setCov('pcv',cov,it.title,it.artist||'',it.n);
+  document.getElementById('mtitle').textContent=it.title;
+  MSUB=it.artist||'未知歌手';
+  miniLyr('');
+  document.getElementById('ptitle').textContent=it.title;
+  document.getElementById('partist').textContent=it.artist||'未知歌手';
+  LYI=-1; LYR=[];
+  document.getElementById('lyr').scrollTop=0;
+  document.getElementById('lyr').innerHTML='<div class="none">正在取歌词…</div>';
+  document.querySelector('.psheet').classList.remove('nol');
+  document.getElementById('pbar').value=0;
+  fetch('/api/lib/lyric?p='+encodeURIComponent(it.n))
+    .then(function(r){return r.json()}).then(function(d){
+      LYR=parseLrc((d&&d.lrc)||'');
+      drawLyr();
+    }).catch(function(){LYR=[];drawLyr()});
+  drawLib();
+}
+
+/* 搜索结果先试听：直接转发 go-music-dl 的流，不落盘 */
+var PPOOL=null, PIDX=-1;   /* 在线试听来自哪一组结果、第几条，供上一首/下一首用 */
+function playPrev(it,pool,idx){
+  if(!it||!it.href){toast('这条没有试听地址');return}
+  CUR=-1;
+  if(pool!==undefined&&idx!==undefined){PPOOL=pool;PIDX=idx}else{PPOOL=null;PIDX=-1}
+  syncNav();
+  A.src='/api/preview?u='+encodeURIComponent(it.href);
+  var p=A.play(); if(p&&p.catch)p.catch(function(){});
+  document.getElementById('mini').classList.add('on');
+  document.body.classList.add('haspl');
+  var cov=it.cover?'/img?u='+encodeURIComponent(it.cover):'';
+  setCov('mc',cov,it.name,it.artist||'',it.name+'|'+(it.artist||''));
+  setCov('pcv',cov,it.name,it.artist||'',it.name+'|'+(it.artist||''));
+  var nm=it.name||'未命名', ar=it.artist||'未知歌手';
+  document.getElementById('mtitle').textContent=nm;
+  MSUB='试听 · '+ar;
+  miniLyr('');
+  document.getElementById('ptitle').textContent=nm;
+  document.getElementById('partist').textContent='试听 · '+ar;
+  LYI=-1; LYR=[];
+  document.getElementById('lyr').scrollTop=0;
+  document.getElementById('lyr').innerHTML='<div class="none">正在找歌词…</div>';
+  document.getElementById('pbar').value=0;
+  document.querySelector('.psheet').classList.add('nol');
+  fetchPrevLrc(nm,ar);
+  if(LIB.loaded)drawLib();
+  toast('试听：'+nm);
+}
+
+/* 在线试听没有本地文件：按 歌名+歌手+时长 去 QQ 音乐找最接近那个版本的同步歌词。
+   时长对上很重要，同名不同版本（原版 / DJ / Live）时间轴差很多，靠它来挑。 */
+function fetchPrevLrc(nm,ar,tries){
+  tries=tries||0;
+  var du=A.duration||0;
+  if(!du&&tries<8){setTimeout(function(){fetchPrevLrc(nm,ar,tries+1)},350);return}
+  fetch('/api/lyric/q?name='+encodeURIComponent(nm)+'&artist='+encodeURIComponent(ar||'')+
+        '&dur='+Math.round(du||0))
+    .then(function(r){return r.json()}).then(function(d){
+      if(CUR!==-1)return;                       /* 已经换歌了就别覆盖 */
+      LYR=parseLrc((d&&d.lrc)||'');
+      if(!LYR.length){
+        document.querySelector('.psheet').classList.add('nol');
+        document.getElementById('lyr').innerHTML=
+          '<div class="none">没找到这首歌的同步歌词，下载到本地后就有了</div>';
+        return;
+      }
+      LYI=-1;
+      document.querySelector('.psheet').classList.remove('nol');
+      drawLyr();
+    }).catch(function(){
+      document.querySelector('.psheet').classList.add('nol');
+      document.getElementById('lyr').innerHTML='<div class="none">歌词没取到</div>';
+    });
+}
+
+function parseLrc(txt){  if(!txt)return [];
+  var out=[], re=/\[(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g, hasTime=/(\[\d{1,2}:\d{1,2})/;
+  var META=/^(作词|作曲|编曲|原唱|演唱|词曲|音乐总监|总监|制作|企划|封面|设计|视觉|导演|摄影|剪辑|混音|母带|录音|吉他|贝斯|键盘|鼓|和声|弦乐|统筹|出品|发行|监制|宣传|经纪|策划|鸣谢|特别鸣谢|词|曲|OP|SP)\s*[:：]/;
+  var head=true;
+  txt.split(/\r?\n/).forEach(function(line,li){
+    var text=line.replace(/\[[^\]]*\]/g,'').trim();
+    if(!text)return;
+    if(!hasTime.test(line))return;
+    if(META.test(text))return;
+    /* 「曲比阿且：」这种演唱者标记行，冒号后是空的，整行不要 */
+    if(/^[^：:\s]{1,8}\s*[:：]\s*$/.test(text))return;
+    /* 开头连续一段「作词：xx / 混音：xx / 合：」这类署名与标记，都不当歌词显示 */
+    if(head&&/^[^：:\s]{1,12}\s*[:：]/.test(text))return;
+    /* QQ 歌词第一行常是「歌名-歌手」，也去掉 */
+    if(head&&/^[^：:]{1,30}[-–—][^：:]{1,40}$/.test(text)&&!/[。，！？、]/.test(text))return;
+    head=false;
+    re.lastIndex=0;
+    var ms=[], m;
+    while((m=re.exec(line))){
+      var mm=+m[1], ss=+m[2], raw=m[3]||'';
+      var frac=raw?(parseFloat('0.'+raw)||0):0;
+      ms.push(mm*60+ss+frac);
+    }
+    if(!ms.length)return;
+    ms.forEach(function(t){out.push({t:t,s:text})});
+  });
+  out.sort(function(a,b){return a.t-b.t});
+  return out;
+}
+
+function drawLyr(){
+  var box=document.getElementById('lyr');
+  if(!LYR.length){
+    box.innerHTML='<div class="none">这首歌还没有歌词文件</div>';
+    return;
+  }
+  box.innerHTML=LYR.map(function(x,i){
+    return '<p data-ly="'+i+'">'+esc(x.s)+'</p>';
+  }).join('');
+  LYI=-1; syncLyr();
+}
+
+function syncLyr(){
+  if(!LYR.length)return;
+  var t=A.currentTime||0, idx=-1;
+  for(var k=0;k<LYR.length;k++){
+    if(LYR[k].t<=t+0.02)idx=k; else break;
+  }
+  if(idx===LYI)return;
+  LYI=idx;
+  miniLyr(idx>=0&&LYR[idx]?LYR[idx].s:'');
+  var ps=document.getElementById('lyr').querySelectorAll('p');
+  Array.prototype.forEach.call(ps,function(p,j){p.classList.toggle('on',j===idx)});
+  if(MOPEN&&ps[idx]){
+    var box=document.getElementById('lyr'), p=ps[idx];
+    box.scrollTo({top:p.offsetTop-box.clientHeight/2+p.clientHeight/2,
+                  behavior:idx>=0?'smooth':'auto'});
+  }
+}
+
+function ppState(on){
+  var ic=on?IC2.pause:IC2.play;
+  document.getElementById('mbtn').innerHTML=ic;
+  document.getElementById('pbtn').innerHTML=ic;
+  Array.prototype.forEach.call(document.querySelectorAll('.librow'),function(b){
+    var g=b.querySelector('.ibtn.play');
+    if(g&&(+b.dataset.li===CUR)){
+      g.innerHTML=on?IC2.pause:IC2.play;
+      g.classList.toggle('onp',on);
+    }
+  });
+}
+
+function tog(){
+  if(!A.src)return;
+  if(A.paused)A.play().catch(function(){}); else A.pause();
+}
+
+function openP(on){
+  MOPEN=on;
+  document.getElementById('pmask').classList.toggle('on',on);
+  document.body.classList.toggle('popen',on);   /* 展开时先把底部标签栏让开 */
+  if(on)setTimeout(syncLyr,120);
+}
+
+A.addEventListener('timeupdate',function(){
+  var d=A.duration||0;
+  document.getElementById('pbar').value=d?(A.currentTime/d*100):0;
+  document.getElementById('pcur').textContent=fmtT(A.currentTime);
+  document.getElementById('pdur').textContent=fmtT(d);
+  document.getElementById('mprog').style.width=(d?A.currentTime/d*100:0)+'%';
+  syncLyr();
+});
+A.addEventListener('loadedmetadata',function(){
+  document.getElementById('pdur').textContent=fmtT(A.duration);
+});
+A.addEventListener('play',function(){ppState(true)});
+A.addEventListener('pause',function(){ppState(false)});
+A.addEventListener('ended',function(){
+  if(CUR>=0&&CUR<LIB.items.length-1)play(CUR+1); else ppState(false);
+});
+
+document.getElementById('mbtn').onclick=function(e){e.stopPropagation();tog()};
+document.getElementById('mini').onclick=function(){openP(true)};
+document.getElementById('pbtn').onclick=tog;
+document.getElementById('pbar').oninput=function(){
+  var d=A.duration||0;
+  if(d)A.currentTime=d*this.value/100;
+};
+/* 上一首/下一首：本地库播放切本地库；在线试听切搜索结果；都没有就置灰 */
+function syncNav(){
+  var pv=document.getElementById('pprev'), nx=document.getElementById('pnext');
+  if(!pv||!nx)return;
+  var c1=false,c2=false,arr=PPOOL!==null?(window.__m[PPOOL]||null):null;
+  if(CUR>=0){c1=CUR>0;c2=CUR<LIB.items.length-1}
+  else if(PPOOL!==null&&arr){c1=PIDX>0;c2=PIDX>=0&&PIDX<arr.length-1}
+  pv.disabled=!c1; nx.disabled=!c2;
+}
+document.getElementById('pprev').onclick=function(){
+  if(CUR>0){play(CUR-1);return}
+  if(CUR===-1&&PPOOL!==null&&PIDX>0){
+    var arr=window.__m[PPOOL]||[];
+    var it=arr[PIDX-1]; if(it)playPrev(it,PPOOL,PIDX-1);
+  }
+};
+document.getElementById('pnext').onclick=function(){
+  if(CUR>=0&&CUR<LIB.items.length-1){play(CUR+1);return}
+  if(CUR===-1&&PPOOL!==null&&PIDX>=0){
+    var arr=window.__m[PPOOL]||[];
+    var it=arr[PIDX+1]; if(it)playPrev(it,PPOOL,PIDX+1);
+  }
+};
+document.getElementById('pmask').onclick=function(e){
+  if(e.target===this)openP(false);
+};
+document.getElementById('phd').onclick=function(){openP(false)};
+document.getElementById('pcls').onclick=function(){openP(false)};
+/* 播放面板手势：按住面板任意空白处往下拖就收起，上滑不动它（留给页面） */
+(function(){
+  var sh=document.querySelector('.psheet'), lyr=document.getElementById('lyr');
+  if(!sh)return;
+  var y0=0, x0=0, dy=0, drag=false;
+  sh.addEventListener('touchstart',function(e){
+    var t=e.touches&&e.touches[0]; if(!t)return;
+    if(!document.getElementById('pmask').classList.contains('on')){drag=false;return}
+    y0=t.clientY; x0=t.clientX; dy=0;
+    /* 从歌词区往下滑时，歌词没滚到顶就先让歌词自己滚 */
+    drag=!(lyr&&lyr.contains(e.target))||lyr.scrollTop<=0;
+  },{passive:true});
+  sh.addEventListener('touchmove',function(e){
+    if(!drag)return;
+    var t=e.touches&&e.touches[0]; if(!t)return;
+    var dyy=t.clientY-y0, dxx=Math.abs(t.clientX-x0);
+    if(dyy<=0||dyy<dxx)return;              /* 上滑、横向滑动都不接管 */
+    dy=dyy;
+    sh.style.transition='none';
+    sh.style.transform='translate(-50%,'+dy+'px)';
+    if(e.cancelable)e.preventDefault();
+  },{passive:false});
+  function fin(){
+    if(!drag&&!dy)return;
+    var d=dy; drag=false; dy=0;
+    sh.style.transition=''; sh.style.transform='';
+    if(d>90)openP(false);
+  }
+  sh.addEventListener('touchend',fin,{passive:true});
+  sh.addEventListener('touchcancel',fin,{passive:true});
+})();
+/* 迷你条往上滑也能展开播放面板 */
+(function(){
+  var m=document.getElementById('mini'), y0=0;
+  m.addEventListener('touchstart',function(e){
+    if(e.touches&&e.touches[0])y0=e.touches[0].clientY;
+  },{passive:true});
+  m.addEventListener('touchend',function(e){
+    var t=e.changedTouches&&e.changedTouches[0]; if(!t)return;
+    if(y0-t.clientY>40)openP(true);
+  },{passive:true});
+})();
+Array.prototype.forEach.call(document.querySelectorAll('#msrc button'),function(b){
+  b.onclick=function(){setSrc(b.dataset.s)};
+});
+document.getElementById('lgo').onclick=libLoad;
+document.getElementById('lq').addEventListener('keydown',function(e){
+  if(e.key==='Enter')libLoad();
+});
+document.getElementById('mbtn').innerHTML=IC2.play;
+document.getElementById('pbtn').innerHTML=IC2.play;
+
 /* 刷新页面后回到上次停留的页，并接着上次搜的词 */
 try{var _mm=localStorage.getItem('mh_mode')||mode;}catch(e){var _mm=mode;}
 setMode(_mm);
