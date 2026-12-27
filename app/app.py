@@ -562,7 +562,7 @@ def target_submit(tg, url, title=""):
 
 
 def page_html():
-    # 前端独立放在 web/ 目录；同目录、PAGE_PATH、容器内 /web 三种位置都认
+    # 前端独立放在 web/ 目录；同目录、../web、PAGE_PATH、容器内 /web 都认
     for p in (os.path.join(HERE, "page.html"),
               os.path.join(HERE, "..", "web", "page.html"),
               os.environ.get("PAGE_PATH") or "",
