@@ -2,7 +2,7 @@
 
 一个页面搞定 **找歌、找片、下载、转存** —— 单容器、零框架、无构建步骤。
 
-前端是一份 `page.html`（HTML + 手写 CSS + 原生 JavaScript），后端是一份 `app.py`（Python 标准库 HTTP 服务），所有交互都在同一个页面里完成，不再需要在 CloudSaver、音乐下载器、网盘客户端之间来回切。
+前端是一份 `web/page.html`（HTML + 手写 CSS + 原生 JavaScript），后端是一份 `app/app.py`（Python 标准库 HTTP 服务），所有交互都在同一个页面里完成，不再需要在 CloudSaver、音乐下载器、网盘客户端之间来回切。
 
 > **维护说明**：这是我自己 NAS 上日常在用的一个小工具，顺手开源出来。功能是按我自己的使用习惯长的，**不承诺长期维护，也不接功能定制**；issue 会看，但不一定有时间修。能跑就先用着，需要改哪里文档里都写了怎么动。
 
@@ -39,12 +39,13 @@
 
 ```
 media-hub/
-├── app/                     # 服务本体（源码全在这里）
+├── app/                     # 后端：只放 Python 源码
 │   ├── app.py               #   HTTP 服务 + 搜索/下载/设置/记录接口
-│   ├── page.html            #   单页前端（HTML + CSS + JS 一个文件）
 │   ├── transfer.py          #   网盘转存引擎（quark / uc / 115 / baidu）
 │   ├── clouddrive_pb2.py    #   CloudDrive2 gRPC 生成物
 │   └── clouddrive_pb2_grpc.py
+├── web/                     # 前端：只有页面
+│   └── page.html            #   单页界面（HTML + CSS + JS 一个文件）
 ├── docs/                    # 文档
 ├── assets/                  # README 用到的截图
 ├── Dockerfile
@@ -64,7 +65,7 @@ cd ~/media-hub && docker compose up -d --build
 # 打开 http://<主机IP>:8099 → 设置页填音乐 / 影视服务地址
 ```
 
-改完 `app/` 里的文件只需 `docker compose restart`，不用重新构建 —— 详见 [快速开始](docs/deploy.md)。
+改完 `app/` 里的 Python 或 `web/page.html` 只需 `docker compose restart`，不用重新构建 —— 详见 [快速开始](docs/deploy.md)。
 
 ## 支持范围速查
 

@@ -7,6 +7,7 @@ services:
       - "8099:8080"
     environment:
       - TZ=Asia/Shanghai
+      - PAGE_PATH=/web/page.html
       - MUSIC_BASE=http://127.0.0.1:8088
       - PANSOU_BASE=http://127.0.0.1:7080
       - MUSIC_DIR=/music
@@ -14,5 +15,6 @@ services:
     volumes:
       - ./config:/config
       - ./music:/music
-      # 源码目录挂进容器：改 app/ 里的文件后只需 restart，不必 rebuild
+      # 后端源码和前端页面分开挂：改 app/ 或 web/ 里的文件后只需 restart，不必 rebuild
       - ./app:/app
+      - ./web:/web
