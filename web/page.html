@@ -181,9 +181,9 @@ main{max-width:1000px;margin:0 auto;padding:8px 20px 40px}
 .info{min-width:0;flex:1}
 .ttl{font-size:15.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:13px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chips{display:flex;gap:6px;margin-top:4px}
+.chips{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
 .chip{font-size:11.5px;color:var(--dim2);background:var(--fill2);border-radius:7px;
-  padding:2px 8px;letter-spacing:.005em;font-weight:500}
+  padding:2px 8px;letter-spacing:.005em;font-weight:500;white-space:nowrap;flex:0 0 auto}
 .chip.src{color:var(--accent);background:color-mix(in srgb, var(--accent) 12%, transparent)}
 .chip.lock{color:var(--warn);background:color-mix(in srgb, var(--warn) 14%, transparent);font-weight:600}
 .chip.local{color:var(--ok);background:color-mix(in srgb, var(--ok) 14%, transparent);font-weight:600}
@@ -820,7 +820,7 @@ function mrow(it,pool,i){
   if(exact)s+='<span class="chip local" title="'+esc(it.local)+'">本地已有</span>';
   else if(ver)s+='<span class="chip done" title="本地：'+esc(it.local)+'">别的版本已有</span>';
   else if(it.local)s+='<span class="chip done" title="'+esc(it.local)+'">同名已有</span>';
-  if(!exact&&it.done)s+='<span class="chip done">已下载 '+dstr(it.done)+'</span>';
+  if(!exact&&it.done)s+='<span class="chip done">已下 '+dstr(it.done)+'</span>';
   s+='<span class="chip src">'+esc(it.source_label)+'</span>';
   if(it.duration)s+='<span class="chip">'+esc(it.duration)+'</span>';
   s+='</div></div><button class="ghost" data-p="'+pool+'" data-i="'+i+'">'+(has?'重新下载':'下载')+'</button></div>';
@@ -844,7 +844,7 @@ function vrow(it,kind){
   s+='<div class="sub">'+meta+'</div>';
   if(it.password||it.done||it.cloud){
     s+='<div class="chips">';
-    if(it.done)s+='<span class="chip done">已下载 '+dstr(it.done)+'</span>';
+    if(it.done)s+='<span class="chip done">已下 '+dstr(it.done)+'</span>';
     else if(it.cloud)s+='<span class="chip cloud">已在网盘</span>';
     if(it.password)s+='<span class="chip lock">提取码 '+esc(it.password)+'</span>';
     s+='</div>';
