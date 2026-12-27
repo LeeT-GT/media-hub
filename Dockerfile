@@ -8,11 +8,8 @@ ENV PYTHONUNBUFFERED=1 \
 RUN pip install --no-cache-dir grpcio==1.86.1 protobuf==7.37.1
 
 WORKDIR /app
-COPY app.py /app/app.py
-COPY page.html /app/page.html
-COPY transfer.py /app/transfer.py
-COPY clouddrive_pb2.py /app/clouddrive_pb2.py
-COPY clouddrive_pb2_grpc.py /app/clouddrive_pb2_grpc.py
+# 源码统一放在 app/ 目录，整目录拷进 /app（app.py 与 page.html 必须同目录）
+COPY app/ /app/
 
 EXPOSE 8080
 CMD ["python", "app.py"]

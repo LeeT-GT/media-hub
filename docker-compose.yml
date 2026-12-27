@@ -14,5 +14,5 @@ services:
     volumes:
       - ./config:/config
       - ./music:/music
-      # 代码目录直接挂进容器：以后改 app.py / page.html 只需 restart，不必 rebuild
-      - ./:/app
+      # 源码目录挂进容器：改 app/ 里的文件后只需 restart，不必 rebuild
+      - ./app:/app
