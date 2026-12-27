@@ -7,9 +7,9 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
-<link rel="icon" type="image/png" sizes="64x64" href="/static/icon-64.png"/>
-<link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png"/>
-<link rel="apple-touch-icon" sizes="180x180" href="/static/icon-180.png"/>
+<link rel="icon" type="image/png" sizes="64x64" href="/static/icon-64.png?v=4"/>
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png?v=4"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/static/icon-180.png?v=4"/>
 <title>Media Hub</title>
 <script>
 /* 首屏就套用记住的外观，避免闪白 */
@@ -103,10 +103,14 @@ header{
 }
 .hd{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:10px}
 .logo{
-  width:30px;height:30px;border-radius:7px;flex:0 0 auto;
-  background:url('/static/logo-full-120.png') center/contain no-repeat, linear-gradient(145deg,#0a84ff,#5e5ce6);
+  width:30px;height:30px;border-radius:7px;flex:0 0 auto;position:relative;overflow:hidden;
+  background:url('/static/logo-full-120.png?v=4') center/contain no-repeat;
   box-shadow:inset 0 .5px 0 rgba(255,255,255,.45), 0 2px 8px rgba(10,132,255,.26);
 }
+/* 播放中这块换成当前专辑封面，暂停/没歌了淡出回到 logo */
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  opacity:0;transition:opacity .22s ease}
+.logo img.on{opacity:1}
 .brand{font-weight:600;font-size:17px;letter-spacing:-.02em}
 .brand em{font-style:normal;color:var(--dim2);font-weight:400;font-size:13px;margin-left:7px}
 /* 顶栏当前歌词：播放时在标题右边滚一句，没播放就不占位 */
@@ -828,7 +832,7 @@ body.haspl{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
 </head>
 <body>
 <header><div class="hd">
-  <div class="logo" role="img" aria-label="Media Hub"></div>
+  <div class="logo" role="img" aria-label="Media Hub"><img id="logocov" alt=""></div>
   <div class="brand">Media Hub<em id="sub">音乐</em></div>
   <div class="hdlyr" id="hdlyr" aria-hidden="true"><span id="hdtxt"></span></div>
   <div class="dots" id="dots"></div>
@@ -1507,6 +1511,17 @@ function hdLyr(text){
   }
 }
 var MSRC='online';
+/* 顶栏那一格：播放时盖成当前专辑封面，暂停或没歌时撤掉回 logo */
+var CURCOV='';
+function hdCover(url){
+  var img=document.getElementById('logocov');
+  if(!img)return;
+  if(!url){img.classList.remove('on');return}
+  if(img.getAttribute('src')===url){img.classList.add('on');return}
+  img.onload=function(){img.classList.add('on')};
+  img.onerror=function(){img.classList.remove('on')};
+  img.setAttribute('src',url);
+}
 try{MSRC=localStorage.getItem('mh_src')||'online'}catch(e){}
 var IC2={
   play:'<svg viewBox="0 0 24 24"><path d="M8 5.3v13.4L19 12z"/></svg>',
@@ -1643,6 +1658,7 @@ function play(i){
   document.getElementById('mini').classList.add('on');
   document.body.classList.add('haspl');
   msMeta(it.title,it.artist||'',it.album||'',cov);
+  CURCOV=cov; hdCover(cov);
   setCov('mc',cov,it.title,it.artist||'',it.n);
   setCov('pcv',cov,it.title,it.artist||'',it.n);
   document.getElementById('mtitle').textContent=it.title;
@@ -1677,6 +1693,7 @@ function playPrev(it,pool,idx){
   document.body.classList.add('haspl');
   var cov=it.cover?'/img?u='+encodeURIComponent(it.cover):'';
   msMeta(it.name||'未命名',it.artist||'未知歌手','在线试听',cov);
+  CURCOV=cov; hdCover(cov);
   setCov('mc',cov,it.name,it.artist||'',it.name+'|'+(it.artist||''));
   setCov('pcv',cov,it.name,it.artist||'',it.name+'|'+(it.artist||''));
   var nm=it.name||'未命名', ar=it.artist||'未知歌手';
@@ -1822,10 +1839,11 @@ A.addEventListener('timeupdate',function(){
 A.addEventListener('loadedmetadata',function(){
   document.getElementById('pdur').textContent=fmtT(A.duration);
 });
-A.addEventListener('play',function(){ppState(true);msState('playing')});
-A.addEventListener('pause',function(){ppState(false);msState('paused')});
+A.addEventListener('play',function(){ppState(true);msState('playing');hdCover(CURCOV)});
+A.addEventListener('pause',function(){ppState(false);msState('paused');hdCover('')});
 A.addEventListener('ended',function(){
-  if(CUR>=0&&CUR<LIB.items.length-1)play(CUR+1); else ppState(false);
+  if(CUR>=0&&CUR<LIB.items.length-1)play(CUR+1);
+  else {ppState(false);hdCover('');msState('paused')}
 });
 
 /* ===== 系统媒体会话：通知栏 / 锁屏 / 蓝牙耳机 / 车机 =====
