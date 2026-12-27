@@ -17,8 +17,10 @@ import re
 import threading
 import time
 import hashlib
+import shutil
 import urllib.parse
 import urllib.request
+import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 try:  # CD2 走 gRPC，镜像里没装就自动降级
@@ -697,6 +699,7 @@ def music_search(kw, limit=12):
             "source_label": SRC_LABEL.get(g("source"), g("source") or "未知"),
             "name": g("name"), "artist": g("artist"), "album": g("album"),
             "cover": g("cover"), "extra": g("extra"),
+            "href": href,
             "duration": d.group(1).strip() if d else "",
         }
         item["score"] = _score(item, tokens) + SRC_BONUS.get(item["source"], 0)
@@ -1070,6 +1073,266 @@ def tg_loop():
 
 
 # ------------------------------------------------------------------ HTTP
+# ---------------- 本地音乐库：浏览 / 试听 / 歌词 / 封面 ----------------
+AUDIO_EXT = (".mp3", ".m4a", ".flac", ".wav", ".ogg", ".aac")
+CTYPE = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "audio/mp4",
+         ".flac": "audio/flac", ".wav": "audio/wav", ".ogg": "audio/ogg",
+         ".aac": "audio/aac"}
+
+
+def lib_safe(rel):
+    """把请求里的文件名安全地落到音乐库目录内，防目录穿越"""
+    base = os.path.abspath(LIB)
+    p = os.path.abspath(os.path.join(base, rel or ""))
+    if p != base and not p.startswith(base + os.sep):
+        return None
+    return p if os.path.isfile(p) else None
+
+
+_ID3C = {}
+
+
+def _id3_text(path, frame="TALB"):
+    """纯 Python 读 ID3v2 文本帧（专辑等），带 (路径, mtime) 缓存，避免每次列表都重解析"""
+    try:
+        st = os.stat(path)
+    except Exception:
+        return ""
+    key = (path, int(st.st_mtime))
+    if key in _ID3C:
+        return _ID3C[key]
+    val = ""
+    try:
+        with open(path, "rb") as f:
+            h = f.read(10)
+            if len(h) >= 10 and h[:3] == b"ID3":
+                ver = h[3]
+                sz = ((h[6] & 0x7F) << 21) | ((h[7] & 0x7F) << 14) | \
+                     ((h[8] & 0x7F) << 7) | (h[9] & 0x7F)
+                data = f.read(sz)
+                i = 0
+                while i + 10 <= len(data):
+                    fid = data[i:i + 4]
+                    if not fid.strip(b"\x00"):
+                        break
+                    if ver >= 4:
+                        fsz = ((data[i + 4] & 0x7F) << 21) | ((data[i + 5] & 0x7F) << 14) | \
+                              ((data[i + 6] & 0x7F) << 7) | (data[i + 7] & 0x7F)
+                    else:
+                        fsz = int.from_bytes(data[i + 4:i + 8], "big")
+                    i += 10
+                    body = data[i:i + fsz]
+                    i += fsz
+                    if fid == frame.encode() and body:
+                        enc, raw = body[0], body[1:]
+                        if enc == 0:
+                            val = raw.decode("latin-1", "ignore")
+                        elif enc == 1:
+                            val = raw.decode("utf-16", "ignore")
+                        elif enc == 2:
+                            val = raw.decode("utf-16-be", "ignore")
+                        else:
+                            val = raw.decode("utf-8", "ignore")
+                        val = val.replace("\x00", "").strip()
+                        break
+    except Exception:
+        val = ""
+    if len(_ID3C) > 2000:
+        _ID3C.clear()
+    _ID3C[key] = val
+    return val
+
+
+def lib_scan(q=""):
+    """扫音乐库，返回曲目清单；文件名按「歌手 - 歌名」拆开"""
+    base = os.path.abspath(LIB)
+    q = (q or "").strip().lower()
+    out = []
+    try:
+        names = os.listdir(base)
+    except Exception:
+        return out
+    for n in names:
+        if not n.lower().endswith(AUDIO_EXT):
+            continue
+        p = os.path.join(base, n)
+        try:
+            st = os.stat(p)
+        except Exception:
+            continue
+        stem = os.path.splitext(n)[0]
+        artist, title = "", stem
+        if " - " in stem:
+            a, t = stem.split(" - ", 1)
+            artist, title = a.strip(), t.strip()
+        if q and q not in n.lower():
+            continue
+        out.append({"n": n, "artist": artist, "title": title,
+                    "album": _id3_text(p),
+                    "size": st.st_size, "mtime": int(st.st_mtime),
+                    "lrc": os.path.isfile(os.path.splitext(p)[0] + ".lrc")})
+    out.sort(key=lambda x: (x["artist"], x["title"]))
+    return out
+
+
+def id3_cover(path):
+    """从 mp3 的 ID3v2 里抠 APIC 封面，不依赖第三方库"""
+    if not path or not path.lower().endswith(".mp3"):
+        return None
+    try:
+        with open(path, "rb") as f:
+            h = f.read(10)
+            if len(h) < 10 or h[:3] != b"ID3":
+                return None
+            ver = h[3]
+            sz = ((h[6] & 0x7F) << 21) | ((h[7] & 0x7F) << 14) | \
+                 ((h[8] & 0x7F) << 7) | (h[9] & 0x7F)
+            data = f.read(min(sz, 6 * 1024 * 1024))
+        i = 0
+        while i + 10 <= len(data):
+            fid = data[i:i + 4]
+            if ver == 2:
+                hdr, fsz = 6, int.from_bytes(data[i + 3:i + 6], "big")
+            elif ver == 4:
+                b = data[i + 4:i + 8]
+                hdr = 10
+                fsz = ((b[0] & 0x7F) << 21) | ((b[1] & 0x7F) << 14) | \
+                      ((b[2] & 0x7F) << 7) | (b[3] & 0x7F)
+            else:
+                hdr, fsz = 10, int.from_bytes(data[i + 4:i + 8], "big")
+            if fsz <= 0 or i + hdr + fsz > len(data):
+                break
+            if fid == b"APIC":
+                body = data[i + hdr:i + hdr + fsz]
+                enc, rest = body[:1], body[1:]
+                z = rest.find(b"\x00")
+                mime = rest[:z].decode("latin-1", "ignore") if z >= 0 else ""
+                after = rest[z + 1:] if z >= 0 else rest
+                if enc == b"\x01":          # UTF-16 描述，双字节对齐找结尾
+                    j = 0
+                    while j + 1 < len(after):
+                        if after[j] == 0 and after[j + 1] == 0:
+                            j += 2
+                            break
+                        j += 2
+                    img = after[j:]
+                else:
+                    j = after.find(b"\x00")
+                    img = after[j + 1:] if j >= 0 else after
+                if img and mime.startswith("image/"):
+                    return mime, img
+            i += hdr + fsz
+    except Exception:
+        return None
+    return None
+
+
+def lib_lyric(path):
+    """优先读同名 .lrc；没有就退回内嵌 USLT 纯文本"""
+    lrc = os.path.splitext(path)[0] + ".lrc"
+    if os.path.isfile(lrc):
+        try:
+            t = open(lrc, encoding="utf-8", errors="ignore").read()
+            if t.strip():
+                return t
+        except Exception:
+            pass
+    return ""
+
+
+def qq_get(url, timeout=12):
+    req = urllib.request.Request(url, headers={
+        "Referer": "https://y.qq.com/", "User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def qq_lyric(name, artist="", dur=0):
+    """在线试听没有本地音频：按歌名+歌手搜 QQ 音乐，挑时长最接近的那版取同步歌词"""
+    name = (name or "").strip()
+    if not name:
+        return ""
+    kw = (name + " " + (artist or "")).strip()
+    try:
+        d = json.loads(qq_get("https://c.y.qq.com/soso/fcgi-bin/client_search_cp"
+                              "?w=%s&format=json&n=10&p=1&cr=1&new_json=1"
+                              % urllib.parse.quote(kw)))
+        songs = ((d.get("data") or {}).get("song") or {}).get("list") or []
+    except Exception:
+        return ""
+    best, bestdiff = None, None
+    for s in songs:
+        mid = s.get("mid") or s.get("songmid")
+        if not mid:
+            continue
+        diff = abs((s.get("interval") or 0) - (dur or 0)) if dur else 0
+        if name not in (s.get("title") or ""):
+            diff += 60          # 标题不完全对上的往后排
+        if bestdiff is None or diff < bestdiff:
+            best, bestdiff = mid, diff
+    if not best or (bestdiff is not None and bestdiff > 90 and dur):
+        return ""
+    try:
+        d = json.loads(qq_get("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg"
+                              "?songmid=%s&format=json&nobase64=1&g_tk=5381" % best))
+        return d.get("lyric") or ""
+    except Exception:
+        return ""
+
+
+def qq_cover(name, artist="", ident=""):
+    """本地/在线没封面时，去 QQ 音乐按歌名+歌手找专辑封面，下载后缓存在 /config/covers"""
+    name = (name or "").strip()
+    if not name:
+        return None
+    cdir = os.path.join(os.path.dirname(CFG) or "/config", "covers")
+    try:
+        os.makedirs(cdir, exist_ok=True)
+    except Exception:
+        return None
+    key = hashlib.md5((ident or (name + "|" + (artist or ""))).encode("utf-8")).hexdigest()
+    cache = os.path.join(cdir, key + ".jpg")
+    if os.path.isfile(cache) and os.path.getsize(cache) > 2000:
+        return cache
+    # 歌名常带「(电影《…》主题曲)」这类副标题，搜索与匹配都先用去掉括号的干净名，
+    # 否则 QQ 返回的正标题就对不上，白白 miss
+    clean = re.sub(r"\s*[\(（\[【].*?[\)）\]】]", "", name).strip() or name
+    # 再去掉「- Live」「(现场版)」这类后缀，用录音室版本也能代表这首歌
+    clean = re.sub(r"\s*[-－—]\s*(live|现场版|演唱会版|remix|dj版).*$", "", clean, flags=re.I).strip() or clean
+    kw = (clean + " " + (artist or "")).strip()
+    try:
+        d = json.loads(qq_get("https://c.y.qq.com/soso/fcgi-bin/client_search_cp"
+                              "?w=%s&format=json&n=10&p=1&cr=1&new_json=1"
+                              % urllib.parse.quote(kw)))
+        songs = ((d.get("data") or {}).get("song") or {}).get("list") or []
+    except Exception:
+        return None
+    album_mid = ""
+    for s in songs:
+        tt = (s.get("title") or "")
+        if clean not in tt and tt not in clean:
+            continue
+        alb = s.get("album") or {}
+        if isinstance(alb, dict) and alb.get("mid"):
+            album_mid = alb["mid"]
+            break
+    if not album_mid:
+        return None
+    url = ("https://y.qq.com/music/photo_new/T002R300x300M000%s.jpg" % album_mid)
+    try:
+        req = urllib.request.Request(url, headers={
+            "Referer": "https://y.qq.com/", "User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            data = r.read()
+        if len(data) < 2000:
+            return None
+        with open(cache, "wb") as f:
+            f.write(data)
+        return cache
+    except Exception:
+        return None
+
+
 class H(BaseHTTPRequestHandler):
     server_version = "MediaHub/1.0"
 
@@ -1088,6 +1351,43 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         try:
             self.wfile.write(body)
+        except Exception:
+            pass
+
+    def _stream(self, path):
+        """音频流，支持 Range，拖动进度条不用重下整首"""
+        size = os.path.getsize(path)
+        ctype = CTYPE.get(os.path.splitext(path)[1].lower(), "application/octet-stream")
+        start, end, code = 0, size - 1, 200
+        m = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        if m and size:
+            if m.group(1):
+                start = int(m.group(1))
+            if m.group(2):
+                end = min(int(m.group(2)), size - 1)
+            if start > end or start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", "bytes */%d" % size)
+                self.end_headers()
+                return
+            code = 206
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        if code == 206:
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
+        self.end_headers()
+        try:
+            with open(path, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(64 * 1024, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
         except Exception:
             pass
 
@@ -1194,6 +1494,106 @@ class H(BaseHTTPRequestHandler):
                               "dir": pans.get(k + "_dir") or ""}
             return self._out(200, {"ok": True, "ready": TR_READY, "providers": out})
 
+        if p == "/api/lib/list":
+            kw = (q.get("q") or [""])[0]
+            items = lib_scan(kw)
+            return self._out(200, {"ok": True, "dir": os.path.abspath(LIB),
+                                   "total": len(items), "items": items[:600]})
+
+        if p == "/api/lyric/q":
+            # 在线试听用：没什么本地文件，按 歌名/歌手/时长 去网上找同步歌词
+            try:
+                du = float((q.get("dur") or ["0"])[0] or 0)
+            except Exception:
+                du = 0
+            lrc = qq_lyric((q.get("name") or [""])[0],
+                           (q.get("artist") or [""])[0], du)
+            return self._out(200, {"ok": bool(lrc), "lrc": lrc})
+
+        if p == "/api/lib/lyric":
+            src = lib_safe((q.get("p") or [""])[0])
+            if not src:
+                return self._out(404, {"ok": False, "err": "文件不存在"})
+            return self._out(200, {"ok": True, "lrc": lib_lyric(src)})
+
+        if p == "/api/lib/cover":
+            src = lib_safe((q.get("p") or [""])[0])
+            cv = id3_cover(src) if src else None
+            if not cv:
+                return self._out(404, b"", "image/png")
+            return self._out(200, cv[1], cv[0])
+
+        if p == "/api/cover/find":
+            # 音频里没内嵌封面时：按歌名+歌手在线找专辑封面，缓存到 /config/covers
+            # key= 有就给一个稳定的缓存键（本地曲目用文件名），避免同名不同版本串图
+            nm = (q.get("name") or [""])[0]
+            ar = (q.get("artist") or [""])[0]
+            kd = (q.get("key") or [""])[0]
+            cvf = qq_cover(nm, ar, kd)
+            if not cvf:
+                return self._out(404, b"", "image/png")
+            try:
+                with open(cvf, "rb") as f:
+                    data = f.read()
+            except Exception:
+                return self._out(404, b"", "image/png")
+            return self._out(200, data, "image/jpeg")
+
+        if p == "/api/lib/stream":
+            src = lib_safe((q.get("p") or [""])[0])
+            if not src:
+                return self._out(404, {"ok": False, "err": "文件不存在"})
+            return self._stream(src)
+
+        if p == "/api/preview":
+            # 下载前先听：把 go-music-dl 的取流地址转给浏览器，不落盘
+            # 带上 Range 一起转发，这样试听时进度条也能拖动
+            u = (q.get("u") or [""])[0]
+            if not u.startswith("/music/download"):
+                return self._out(400, {"ok": False, "err": "地址不对"})
+            url = music_base() + u
+            rng = self.headers.get("Range")
+            hdrs = {"User-Agent": "MediaHub/1.0"}
+            if rng:
+                hdrs["Range"] = rng
+            try:
+                req = urllib.request.Request(url, headers=hdrs)
+                r = urllib.request.urlopen(req, timeout=120)
+            except urllib.error.HTTPError as e:
+                if e.code == 416:
+                    self.send_response(416)
+                    self.send_header("Content-Range",
+                                     e.headers.get("Content-Range") or "bytes */*")
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                return self._out(502, {"ok": False, "err": str(e)[:160]})
+            except Exception as e:
+                return self._out(502, {"ok": False, "err": str(e)[:160]})
+            code = getattr(r, "status", 200) or 200
+            ctype = r.headers.get("Content-Type") or "audio/mpeg"
+            self.send_response(206 if code == 206 else 200)
+            self.send_header("Content-Type", ctype)
+            cr = r.headers.get("Content-Range")
+            if cr:
+                self.send_header("Content-Range", cr)
+            size = r.headers.get("Content-Length")
+            if size:
+                self.send_header("Content-Length", size)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                while True:
+                    chunk = r.read(64 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+            except Exception:
+                pass
+            return
+
         return self._out(404, {"error": "not found"})
 
     def do_POST(self):
@@ -1203,6 +1603,30 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b"{}")
         except Exception:
             body = {}
+
+        if u.path == "/api/lib/del":
+            # 删除本地曲目：不真删，移到 /music/.trash，同名歌词一起走，误删还能捞回来
+            src = lib_safe(body.get("n") or "")
+            if not src:
+                return self._out(200, {"ok": False, "err": "文件不存在"})
+            trash = os.path.join(os.path.abspath(LIB), ".trash")
+            try:
+                os.makedirs(trash, exist_ok=True)
+                ts_ = int(time.time())
+                moved = []
+                for path in (src, os.path.splitext(src)[0] + ".lrc"):
+                    if not os.path.exists(path):
+                        continue
+                    base = os.path.basename(path)
+                    dst = os.path.join(trash, base)
+                    if os.path.exists(dst):
+                        stem, ext = os.path.splitext(base)
+                        dst = os.path.join(trash, "%s-%d%s" % (stem, ts_, ext))
+                    shutil.move(path, dst)
+                    moved.append(base)
+                return self._out(200, {"ok": True, "moved": moved, "trash": trash})
+            except Exception as e:
+                return self._out(200, {"ok": False, "err": str(e)[:160]})
 
         if u.path == "/api/dl/music":
             t = new_task("music", "%s - %s" % (body.get("artist") or "?", body.get("name")))
