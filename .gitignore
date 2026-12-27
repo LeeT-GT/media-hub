@@ -1,0 +1,15 @@
+# 运行数据，绝不入库
+config/
+music/
+downloads.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

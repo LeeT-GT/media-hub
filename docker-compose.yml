@@ -1,0 +1,18 @@
+services:
+  media-hub:
+    build: .
+    container_name: media-hub
+    restart: unless-stopped
+    ports:
+      - "8099:8080"
+    environment:
+      - TZ=Asia/Shanghai
+      - MUSIC_BASE=http://127.0.0.1:8088
+      - PANSOU_BASE=http://127.0.0.1:7080
+      - MUSIC_DIR=/music
+      - CONFIG_PATH=/config/config.json
+    volumes:
+      - ./config:/config
+      - ./music:/music
+      # 代码目录直接挂进容器：以后改 app.py / page.html 只需 restart，不必 rebuild
+      - ./:/app
