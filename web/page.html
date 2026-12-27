@@ -1272,7 +1272,7 @@ function tgCard(kind,t){
            qb:'例如 http://127.0.0.1:8080',aria2:'例如 http://127.0.0.1:6800'}[kind]||'地址';
   var phP={cd2:'例如 /115/云下载',openlist:'例如 /115/离线下载',
            qb:'例如 /downloads',aria2:'可留空'}[kind]||'目标路径';
-  var s='<div class="tg'+(on?' open':'')+'" data-id="'+(on?esc(String(t.id)):'')+'" data-kind="'+esc(kind)+'">';
+  var s='<div class="tg" data-id="'+(on?esc(String(t.id)):'')+'" data-kind="'+esc(kind)+'">';
   s+='<div class="top"><div class="nm">'+esc(nm)+'</div>';
   if(!on)s+='<span class="kk">未配置</span>';
   else if(t.default)s+='<span class="dflt">默认</span>';
@@ -1411,7 +1411,7 @@ function drawPans(){
     var isB=(k==='baidu');
     var ckPh=isB?('粘贴整段 Cookie（含 BDUSS=…）'+(p.set?'，留空即不改':'')):('粘贴登录凭证'+(p.set?'（留空即不改）':''));
     var dirPh=isB?'转存到哪个目录，如 /我的资源（留空＝根目录）':'转存目录 ID（留空＝根目录）';
-    h+='<div class="tg'+(p.set?' open':'')+'" data-pk="'+k+'">'
+    h+='<div class="tg" data-pk="'+k+'">'
       +'<div class="top"><div class="nm">'+esc(p.name)+'</div>'
       +(p.set?'<span class="dflt">已配置</span>':'<span class="kk">未配置</span>')
       +'<span class="chev">'+IC.more+'</span></div>'
