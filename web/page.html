@@ -109,6 +109,17 @@ header{
 }
 .brand{font-weight:600;font-size:17px;letter-spacing:-.02em}
 .brand em{font-style:normal;color:var(--dim2);font-weight:400;font-size:13px;margin-left:7px}
+/* 顶栏当前歌词：播放时在标题右边滚一句，没播放就不占位 */
+.hdlyr{
+  flex:1 1 auto;min-width:0;margin-left:2px;padding-left:10px;display:none;
+  border-left:.5px solid var(--hair);
+  font-size:12px;line-height:1.3;color:var(--dim2);opacity:.85;white-space:nowrap;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 8px),transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 8px),transparent 100%);
+}
+.hdlyr.on{display:block}
+.hdlyr span{display:inline-block;white-space:nowrap;will-change:transform}
+.hdlyr.roll span{animation:mroll 9s linear infinite alternate}
 .dots{margin-left:auto;display:flex;gap:12px;align-items:center}
 .dot{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--dim2);font-weight:500}
 .dot i{width:6px;height:6px;border-radius:50%;background:#c7c7cc;display:block;transition:.3s}
@@ -819,6 +830,7 @@ body.haspl{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
 <header><div class="hd">
   <div class="logo" role="img" aria-label="Media Hub"></div>
   <div class="brand">Media Hub<em id="sub">音乐</em></div>
+  <div class="hdlyr" id="hdlyr" aria-hidden="true"><span id="hdtxt"></span></div>
   <div class="dots" id="dots"></div>
 </div></header>
 
@@ -1472,6 +1484,28 @@ function miniLyr(text){
     el.classList.add('roll');
   }
 }
+/* 顶栏那一行歌词，规则同上：短句不滚，长了来回滚 */
+function hdLyr(text){
+  var box=document.getElementById('hdlyr'), el=document.getElementById('hdtxt');
+  if(!box||!el)return;
+  var t=(text||'').trim();
+  if(!t){
+    box.classList.remove('on','roll');
+    el.textContent=''; el.style.removeProperty('--dx');
+    return;
+  }
+  box.classList.add('on');
+  if(el.textContent===t)return;
+  el.textContent=t;
+  box.classList.remove('roll');
+  el.style.removeProperty('--dx');
+  var over=el.scrollWidth-box.clientWidth;
+  if(over>4){
+    el.style.setProperty('--dx',(-over-6)+'px');
+    void el.offsetWidth;
+    box.classList.add('roll');
+  }
+}
 var MSRC='online';
 try{MSRC=localStorage.getItem('mh_src')||'online'}catch(e){}
 var IC2={
@@ -1614,6 +1648,7 @@ function play(i){
   document.getElementById('mtitle').textContent=it.title;
   MSUB=it.artist||'未知歌手';
   miniLyr('');
+  hdLyr('');
   document.getElementById('ptitle').textContent=it.title;
   document.getElementById('partist').textContent=it.artist||'未知歌手';
   LYI=-1; LYR=[];
@@ -1648,6 +1683,7 @@ function playPrev(it,pool,idx){
   document.getElementById('mtitle').textContent=nm;
   MSUB='试听 · '+ar;
   miniLyr('');
+  hdLyr('');
   document.getElementById('ptitle').textContent=nm;
   document.getElementById('partist').textContent='试听 · '+ar;
   LYI=-1; LYR=[];
@@ -1736,7 +1772,10 @@ function syncLyr(){
   }
   if(idx===LYI)return;
   LYI=idx;
-  miniLyr(idx>=0&&LYR[idx]?LYR[idx].s:'');
+  var ln=(idx>=0&&LYR[idx])?LYR[idx].s:'';
+  miniLyr(ln);
+  hdLyr(ln);
+  msLyric(ln);
   var ps=document.getElementById('lyr').querySelectorAll('p');
   Array.prototype.forEach.call(ps,function(p,j){p.classList.toggle('on',j===idx)});
   if(MOPEN&&ps[idx]){
@@ -1798,11 +1837,30 @@ function msArt(u){
   if(u.charAt(0)==='/')u=location.origin+u;
   return [{src:u,sizes:'512x512'}];   /* 不给 type：本地内嵌封面可能是 jpeg，让浏览器自己嗅 */
 }
+var MSTK=null, MSLY='';
 function msMeta(title,artist,album,cover){
+  MSTK={title:title||'',artist:artist||'',album:album||'',cover:cover||''};
+  MSLY='';
   if(!MSS||!window.MediaMetadata)return;
   try{
     navigator.mediaSession.metadata=new MediaMetadata({
-      title:title||'',artist:artist||'',album:album||'',artwork:msArt(cover)
+      title:MSTK.title,artist:MSTK.artist,album:MSTK.album,artwork:msArt(MSTK.cover)
+    });
+  }catch(e){}
+}
+/* 系统媒体卡没有歌词栏，就把当前那句塞进「歌手」位：标题仍是歌名，歌手名挪到专辑位。
+   安卓通知栏 / 锁屏 / 车机都按这个字段显示，每换一句刷一次。 */
+function msLyric(line){
+  if(!MSS||!window.MediaMetadata||!MSTK)return;
+  var t=(line||'').trim();
+  if(t===MSLY)return;
+  MSLY=t;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:MSTK.title,
+      artist:t||MSTK.artist,
+      album:MSTK.artist,
+      artwork:msArt(MSTK.cover)
     });
   }catch(e){}
 }
